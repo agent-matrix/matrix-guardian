@@ -13,3 +13,17 @@ This opt-in profile covers the offline hello stdio read in [Matrix OS #15](https
 ## Offline check
 
 With development dependencies and jsonschema installed, set `PYTHONPATH=src:/path/to/matrix-os` to the pinned checkout and run `python -m pytest -q tests/test_lm_grant_binding.py`. Seven cases need the OS checkout. They exercise the real client, schema validation and coordinator against the in-process route with synthetic operator, isolation, Treasury, Architect, Runtime and worker ports. A skipped case provides no integration evidence. No production authentication middleware or sandbox provider is enabled by this change.
+
+## Opt-in loopback gateway
+
+`guardian.pilot_gateway` supplies the authenticated scope described above. The gateway is off unless `MATRIX_PILOT_TOKEN` (32 characters or more) is set. Setting it without the other variables stops the service at startup. Requests must come from loopback, carry the token as a bearer and send `X-Matrix-Profile: hello-v1`. Other requests keep their existing behavior.
+
+| Variable | Meaning |
+|---|---|
+| `MATRIX_PILOT_DB` | Private SQLite file for grants |
+| `MATRIX_PILOT_TENANT`, `MATRIX_PILOT_WORKSPACE`, `MATRIX_PILOT_POLICY_VERSION` | The fixed scope |
+| `MATRIX_PILOT_STOP_FILE` | While this file exists, every evaluation is an emergency stop |
+| `MATRIX_PILOT_ISOLATION_URL`, `MATRIX_PILOT_ISOLATION_TOKEN` | Sandbox report read before each authorization. Without it no task is authorized |
+| `MATRIX_PILOT_REQUIRE_REVIEW` | `1` by default: a named reviewer must approve each grant |
+
+Routes: `POST /v1/evaluate`, `GET /v1/pilot/grants/{id}`, `POST /v1/pilot/grants/{id}/approve`, `POST /v1/pilot/grants/{id}/revoke` and `POST /v1/pilot/authorize`. Run only the policy service with `uvicorn guardian.pilot_app:app --host 127.0.0.1`.

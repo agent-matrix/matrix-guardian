@@ -20,6 +20,7 @@ import logging
 
 from fastapi import FastAPI
 
+from .. import pilot_gateway
 from ..config import settings
 from ..logging import setup_logging
 from .routes import ai_settings as ai_settings_router
@@ -49,6 +50,7 @@ app.include_router(probes_router.router, tags=["Probes"])
 app.include_router(config_router.router, tags=["Configuration"])
 app.include_router(ai_settings_router.router, tags=["AI Settings"])
 app.include_router(evaluate_router.router, tags=["Policy"])
+pilot_gateway.install(app)
 
 
 @app.on_event("startup")
